@@ -3,7 +3,7 @@
 // The formula is an original, hand-written daily research loop: named sources,
 // ordered checks, numeric triggers, alert routing with dedup, and fail-safes.
 // Gate: entry.txt must be UTF-8 text of 1 to 600 characters.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const FORMULA =
@@ -24,5 +24,12 @@ const text = FORMULA.trim();
 if (text.length < 1 || text.length > 600) {
   throw new Error(`entry length ${text.length} outside the 1-600 character gate`);
 }
-writeFileSync(join(outDir, "entry.txt"), text, "utf8");
+const outPath = join(outDir, "entry.txt");
+writeFileSync(outPath, text, "utf8");
+// Re-read the file we just wrote and confirm the gate holds on disk too,
+// so a stray newline or encoding slip fails loudly here instead of at grading.
+const onDisk = readFileSync(outPath, "utf8");
+if (onDisk.length !== text.length || onDisk !== text) {
+  throw new Error("entry.txt on disk does not match the formula text");
+}
 console.log(`wrote entry.txt (${text.length} chars) to ${outDir}`);
